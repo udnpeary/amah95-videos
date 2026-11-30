@@ -140,12 +140,13 @@
   <div class="links">
     <a href="#" onclick="playAll();return false">播放完整版</a>
     <a href="#" onclick="scrollToRow();return false">選擇影片</a>
+    <a href="https://github.com/udnpeary/amah95-videos/releases/download/v1.1/full.mp4">下載 1080p 高畫質</a>
   </div>
   YAGUTV · 阿嬤 95 歲生日　家族共同出品　|　建議全螢幕播放，音量記得開大一點
 </footer>
 
 <div id="cfgwarn" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:99;background:#3b0a0a;color:#ffd9d9;font-size:13px;padding:10px 16px;text-align:center;letter-spacing:.02em">
-  尚未設定影片網址：請打開 index.html，把最上面的 R2BASE 換成你的 Cloudflare R2 公開網址。
+  影片網址未設定：請把影片放進 videos/ 資料夾。
 </div>
 
 <div id="player">
@@ -163,7 +164,7 @@
    影片直連網址：GitHub Releases v1.0
    repo: https://github.com/udnpeary/amah95-videos
    ============================================================ */
-const VBASE = "https://github.com/udnpeary/amah95-videos/releases/download/v1.1/";
+const VBASE = "videos/";
 const FILES = {
   full: "full.mp4",
   f1: "f1.mp4", f2: "f2.mp4", f3: "f3.mp4",
@@ -199,7 +200,7 @@ FILMS.forEach((f,i)=>{
 const player=document.getElementById("player"), vid=document.getElementById("vid"), flash=document.getElementById("flash");
 let flashTimer=null;
 vid.addEventListener("error",()=>{
-  document.getElementById("psub").textContent="影片讀不到：請確認 index.html 最上方的 R2BASE 網址，以及 R2 檔案名稱";
+  document.getElementById("psub").textContent="影片讀不到：可能是網路不穩，請重新整理再試；若還是不行，改用 Safari 或 Chrome 開啟。";
 });
 function openFilm(i){
   const f=FILMS[i];
