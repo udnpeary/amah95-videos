@@ -76,6 +76,36 @@
   .card:hover .pl,.card:focus .pl{opacity:1;transform:translate(-50%,-50%) scale(1)}
   .card .pl::after{content:"";border-left:14px solid #fff;border-top:9px solid transparent;border-bottom:9px solid transparent;margin-left:4px}
 
+  /* ---------- 留言板 ---------- */
+  .notes{padding:34px clamp(24px,4vw,74px) 6px;margin-top:30px;border-top:1px solid #1b1b1f}
+  .notes .nt{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}
+  .notes .nt h2{font-size:20px;font-weight:700}
+  .notes .nt span{font-size:12px;color:#8a8a8a;letter-spacing:.1em}
+  .notes .lead{color:#9a9a9d;font-size:13px;line-height:1.8;margin:6px 0 18px;max-width:640px}
+  .nform{max-width:720px}
+  .nform .t1{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+  .nform input,.nform textarea{background:#141417;border:1px solid #2a2a2f;border-radius:6px;color:#fff;
+    font-family:inherit;font-size:15px;padding:12px 14px;outline:0;transition:border-color .2s}
+  .nform input:focus,.nform textarea:focus{border-color:var(--red)}
+  .nform input{flex:1 1 180px;max-width:240px}
+  .nform textarea{width:100%;min-height:92px;resize:vertical;line-height:1.65;display:block}
+  .nform .bar{display:flex;align-items:center;gap:14px;margin-top:10px}
+  .nform .send{background:var(--red);color:#fff;border:0;border-radius:6px;padding:11px 26px;
+    font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;transition:transform .15s,opacity .2s}
+  .nform .send:hover{transform:scale(1.03)}
+  .nform .send:disabled{opacity:.45;cursor:default;transform:none}
+  .nform .cnt{font-size:12px;color:#777}
+  .nstate{font-size:13px;color:#8a8a8a;min-height:20px;margin-top:10px}
+  .nstate.ok{color:#7bd88f}
+  .nstate.err{color:#ff8f8f}
+  .nlist{max-width:720px;margin-top:26px;display:grid;gap:10px}
+  .nmsg{background:#121215;border:1px solid #1e1e22;border-radius:8px;padding:12px 15px}
+  .nmsg .hd{display:flex;align-items:baseline;gap:10px}
+  .nmsg .nm{font-size:14px;font-weight:700;color:#fff}
+  .nmsg .tm{font-size:12px;color:#6f6f72}
+  .nmsg p{margin-top:6px;font-size:15px;line-height:1.7;color:#dcdcdc;white-space:pre-wrap;word-break:break-word}
+  .nempty{color:#777;font-size:14px}
+
   footer{padding:26px clamp(24px,4vw,74px) 60px;color:#6f6f72;font-size:12px;line-height:1.9;
     border-top:1px solid #1b1b1f;margin-top:26px}
   footer .links{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:10px}
@@ -135,6 +165,21 @@
   <div class="row-title"><h2>本日精選</h2><span>依家族順序排列</span></div>
   <div class="row" id="row"></div>
 </div>
+
+<section class="notes" id="notes">
+  <div class="nt"><h2>留一句話給阿嬤</h2><span>FAMILY MESSAGES</span></div>
+  <p class="lead">六個家庭拍了影片，還有一些話想說、來不及說。寫在這裡，大家都看得到。</p>
+  <form class="nform" id="nform" onsubmit="return false">
+    <div class="t1"><input id="nname" maxlength="20" placeholder="你的名字（可不填）"></div>
+    <textarea id="nmsg" maxlength="300" placeholder="想對阿嬤說的話…"></textarea>
+    <div class="bar">
+      <button class="send" id="nsend" onclick="sendNote()">送出留言</button>
+      <span class="cnt" id="ncnt">0 / 300</span>
+    </div>
+    <div class="nstate" id="nstate"></div>
+  </form>
+  <div class="nlist" id="nlist"><div class="nempty">留言載入中…</div></div>
+</section>
 
 <footer>
   <div class="links">
@@ -235,6 +280,60 @@ function keys(e){
 }
 
 function scrollToRow(){document.getElementById("rowwrap").scrollIntoView({behavior:"smooth",block:"center"});}
+
+
+/* ---------- 留言板 ---------- */
+const NOTE_API = "https://amah95-notes.peartalky.workers.dev";
+function ago(t){
+  const d = Math.floor((Date.now() - Number(t||0)) / 1000);
+  if(d < 60) return "剛剛";
+  if(d < 3600) return Math.floor(d/60) + " 分鐘前";
+  if(d < 86400) return Math.floor(d/3600) + " 小時前";
+  const x = new Date(Number(t));
+  return (x.getMonth()+1) + " 月 " + x.getDate() + " 日";
+}
+function esc(v){return String(v==null?"":v).replace(/[<>&"]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[c]));}
+function renderNotes(list){
+  const box = document.getElementById("nlist");
+  if(!list || !list.length){ box.innerHTML = '<div class="nempty">還沒有人留言，你可以當第一個。</div>'; return; }
+  box.innerHTML = list.map(x =>
+    '<div class="nmsg"><div class="hd"><span class="nm">' + (x.n ? esc(x.n) : "匿名家人") +
+    '</span><span class="tm">' + ago(x.t) + '</span></div><p>' + esc(x.m) + '</p></div>'
+  ).join("");
+}
+function loadNotes(){
+  fetch(NOTE_API, {cache:"no-store"}).then(r=>r.json()).then(d=>{
+    if(d && d.ok) renderNotes(d.list);
+    else document.getElementById("nlist").innerHTML = '<div class="nempty">留言暫時載入不到。</div>';
+  }).catch(()=>{ document.getElementById("nlist").innerHTML = '<div class="nempty">留言暫時載入不到，請稍後重新整理。</div>'; });
+}
+function sendNote(){
+  const nm = document.getElementById("nname"), mg = document.getElementById("nmsg");
+  const st = document.getElementById("nstate"), btn = document.getElementById("nsend");
+  const text = mg.value.trim();
+  if(!text){ st.className="nstate err"; st.textContent="請先寫一句話再送出。"; mg.focus(); return; }
+  btn.disabled = true; st.className="nstate"; st.textContent="送出中…";
+  fetch(NOTE_API, {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({name: nm.value.trim(), msg: text})})
+  .then(r=>r.json()).then(d=>{
+    btn.disabled = false;
+    if(d && d.ok){
+      renderNotes(d.list); mg.value=""; document.getElementById("ncnt").textContent="0 / 300";
+      st.className="nstate ok"; st.textContent="送出了，謝謝你。";
+      setTimeout(()=>{ st.textContent=""; }, 4000);
+    } else if(d && d.err === "rate"){
+      st.className="nstate err"; st.textContent="送出太快了，等一下再試。";
+    } else {
+      st.className="nstate err"; st.textContent="留言沒有送出，請再試一次。";
+    }
+  }).catch(()=>{ btn.disabled=false; st.className="nstate err"; st.textContent="連線不順，留言沒有送出，請再試一次。"; });
+}
+(function(){
+  const mg = document.getElementById("nmsg");
+  if(mg) mg.addEventListener("input", ()=>{ document.getElementById("ncnt").textContent = mg.value.length + " / 300"; });
+  loadNotes();
+  setInterval(()=>{ if(document.visibilityState === "visible" && !document.getElementById("player").classList.contains("on")) loadNotes(); }, 90000);
+})();
 
 if(!R2_READY){ document.getElementById("cfgwarn").style.display="block"; }
 
