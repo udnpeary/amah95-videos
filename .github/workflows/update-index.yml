@@ -1,0 +1,26 @@
+name: Update index
+
+on:
+  push:
+    paths:
+      - '.github/workflows/update-index.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pull new index.html and commit
+        run: |
+          curl -fsSL "https://aka.doubaocdn.com/s/0exN2C9cQ2" -o index.html
+          wc -c index.html
+          grep -c 'startEdit' index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Update index.html: editable family notes" || echo "nothing to commit"
+          git push
