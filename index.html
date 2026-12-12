@@ -152,7 +152,7 @@
   <div class="inner">
     <div class="kicker">YAGUTV 原創 · 家庭紀錄</div>
     <h1>阿嬤 95 歲<br>生日快樂</h1>
-    <div class="meta"><span style="color:#46d369;font-weight:700">6 支影片</span><i></i><span>2026</span><i></i><span>HD</span><i></i><span>繁體中文</span></div>
+    <div class="meta"><span style="color:#46d369;font-weight:700">7 支影片</span><i></i><span>2026</span><i></i><span>HD</span><i></i><span>繁體中文</span></div>
     <p class="desc">六個家，各錄一段話，最後一起祝壽。<br>選一支，或一次從頭看到尾。</p>
     <div class="btns">
       <button class="btn play" onclick="playAll()"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 3.5v17l15-8.5-15-8.5z" fill="#111"/></svg>播放完整版</button>
@@ -168,7 +168,7 @@
 
 <section class="notes" id="notes">
   <div class="nt"><h2>留一句話給阿嬤</h2><span>FAMILY MESSAGES</span></div>
-  <p class="lead">六個家庭拍了影片，還有一些話想說、來不及說。寫在這裡，大家都看得到。</p>
+  <p class="lead">六個家庭拍了影片，球球的兩歲生日也一起放進來。還有一些話想說、來不及說。寫在這裡，大家都看得到。</p>
   <form class="nform" id="nform" onsubmit="return false">
     <div class="t1"><input id="nname" maxlength="20" placeholder="你的名字（可不填）"></div>
     <textarea id="nmsg" maxlength="300" placeholder="想對阿嬤說的話…"></textarea>
@@ -213,7 +213,8 @@ const VBASE = "videos/";
 const FILES = {
   full: "full.mp4",
   f1: "f1.mp4", f2: "f2.mp4", f3: "f3.mp4",
-  f4: "f4.mp4", f5: "f5.mp4", f6: "f6.mp4"
+  f4: "f4.mp4", f5: "f5.mp4", f6: "f6.mp4",
+  qiu: "qiu.mp4"
 };
 const R2_READY = true;
 function V(k){ return VBASE + FILES[k]; }
@@ -224,7 +225,8 @@ const FILMS = [
  {n:"03", name:"日昇家",     tag:"客廳裡最熱鬧的一天",         src:V("f3"), poster:"posters/p2.jpg"},
  {n:"04", name:"月英家",     tag:"大人小孩，一起來報到",       src:V("f4"), poster:"posters/p3.jpg"},
  {n:"05", name:"日龍家",     tag:"大手小手，比出愛心",         src:V("f5"), poster:"posters/p4.jpg"},
- {n:"06", name:"日新家",     tag:"舉起雙手，生日快樂",         src:V("f6"), poster:"posters/p5.jpg"}
+ {n:"06", name:"日新家",     tag:"舉起雙手，生日快樂",         src:V("f6"), poster:"posters/p5.jpg"},
+ {n:"07", name:"球球",     tag:"昀旭兩歲，生日快樂",       src:V("qiu"), poster:"posters/p6.jpg"}
 ];
 const FULL=V("full");
 
