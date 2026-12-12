@@ -104,6 +104,22 @@
   .nmsg .nm{font-size:14px;font-weight:700;color:#fff}
   .nmsg .tm{font-size:12px;color:#6f6f72}
   .nmsg p{margin-top:6px;font-size:15px;line-height:1.7;color:#dcdcdc;white-space:pre-wrap;word-break:break-word}
+  .nmsg .ed{margin-left:auto;font-size:12px;color:#8a8a8c;cursor:pointer;border-bottom:1px solid transparent;user-select:none}
+  .nmsg .ed:hover{color:#fff;border-bottom-color:#555}
+  .nmsg textarea{width:100%;margin-top:8px;background:#0c0c0e;border:1px solid #2a2a2f;border-radius:6px;
+    color:#fff;font-family:inherit;font-size:15px;line-height:1.7;padding:10px 12px;min-height:84px;resize:vertical;outline:0}
+  .nmsg textarea:focus{border-color:var(--red)}
+  .nmsg .claim{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+  .nmsg .claim input{flex:1 1 200px;max-width:260px;background:#0c0c0e;border:1px solid #2a2a2f;border-radius:6px;
+    color:#fff;font-family:inherit;font-size:14px;padding:9px 12px;outline:0}
+  .nmsg .claim input:focus{border-color:var(--red)}
+  .nmsg .ebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  .nbtn{background:var(--red);color:#fff;border:0;border-radius:5px;padding:7px 18px;font-size:13px;font-weight:700;
+    font-family:inherit;cursor:pointer}
+  .nbtn:disabled{opacity:.5;cursor:default}
+  .nbtn.ghost{background:transparent;border:1px solid #333;color:#a5a5a8}
+  .nhint{font-size:12px;color:#777}
+  .nhint.err{color:#ff8f8f}
   .nempty{color:#777;font-size:14px}
 
   footer{padding:26px clamp(24px,4vw,74px) 60px;color:#6f6f72;font-size:12px;line-height:1.9;
@@ -168,7 +184,7 @@
 
 <section class="notes" id="notes">
   <div class="nt"><h2>留一句話給阿嬤</h2><span>FAMILY MESSAGES</span></div>
-  <p class="lead">六個家庭拍了影片，球球的兩歲生日也一起放進來。還有一些話想說、來不及說。寫在這裡，大家都看得到。</p>
+  <p class="lead">六個家庭拍了影片，球球的兩歲生日也一起放進來。還有一些話想說、來不及說。寫在這裡，大家都看得到。送出後想改，按留言右上角的「編輯」就能自己修改。</p>
   <form class="nform" id="nform" onsubmit="return false">
     <div class="t1"><input id="nname" maxlength="20" placeholder="你的名字（可不填）"></div>
     <textarea id="nmsg" maxlength="300" placeholder="想對阿嬤說的話…"></textarea>
@@ -286,6 +302,16 @@ function scrollToRow(){document.getElementById("rowwrap").scrollIntoView({behavi
 
 /* ---------- 留言板 ---------- */
 const NOTE_API = "https://amah95-notes.peartalky.workers.dev";
+const TOK_KEY = "amah95_note_tokens";
+let NOTES = [];
+let EDITING = false;
+function tokMap(){ try { return JSON.parse(localStorage.getItem(TOK_KEY) || "{}") || {}; } catch(e){ return {}; } }
+function getTok(id){ const m = tokMap(); return String(m[id] || ""); }
+function saveTok(id, tk){
+  if(!id || !tk) return;
+  const m = tokMap(); m[id] = tk;
+  try { localStorage.setItem(TOK_KEY, JSON.stringify(m)); } catch(e) {}
+}
 function ago(t){
   const d = Math.floor((Date.now() - Number(t||0)) / 1000);
   if(d < 60) return "剛剛";
@@ -297,13 +323,92 @@ function ago(t){
 function esc(v){return String(v==null?"":v).replace(/[<>&"]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[c]));}
 function renderNotes(list){
   const box = document.getElementById("nlist");
-  if(!list || !list.length){ box.innerHTML = '<div class="nempty">還沒有人留言，你可以當第一個。</div>'; return; }
-  box.innerHTML = list.map(x =>
-    '<div class="nmsg"><div class="hd"><span class="nm">' + (x.n ? esc(x.n) : "匿名家人") +
-    '</span><span class="tm">' + ago(x.t) + '</span></div><p>' + esc(x.m) + '</p></div>'
-  ).join("");
+  NOTES = list || [];
+  if(!NOTES.length){ box.innerHTML = '<div class="nempty">還沒有人留言，你可以當第一個。</div>'; return; }
+  box.innerHTML = NOTES.map(x => {
+    const editable = getTok(x.id) || String(x.n || "").trim();
+    return '<div class="nmsg" id="nm' + x.id + '"><div class="hd"><span class="nm">' +
+      (x.n ? esc(x.n) : "匿名家人") + '</span><span class="tm">' + ago(x.t) +
+      (x.e ? ' · 已編輯' : '') + '</span>' +
+      (editable ? '<span class="ed" onclick="startEdit(' + x.id + ')">編輯</span>' : '') +
+      '</div><p>' + esc(x.m) + '</p><div class="ebox"></div></div>';
+  }).join("");
+}
+function startEdit(id){
+  const n = NOTES.filter(function(x){ return x.id === id; })[0];
+  const card = document.getElementById("nm" + id);
+  if(!n || !card) return;
+  NOTES.forEach(function(x){ if(x.id !== id) cancelEdit(x.id); });
+  const p = card.querySelector("p"), box = card.querySelector(".ebox");
+  const ta0 = card.querySelector("textarea");
+  if(ta0){ ta0.focus(); return; }
+  const tok = getTok(id);
+  p.style.display = "none";
+  box.innerHTML =
+    (tok ? '' : '<div class="claim"><input id="cn' + id + '" maxlength="20" placeholder="輸入你留言時的名字，確認是本人">' +
+      '<span class="nhint" id="ch' + id + '">只有原作者能改這一則</span></div>') +
+    '<textarea id="ct' + id + '" maxlength="300">' + esc(n.m) + '</textarea>' +
+    '<div class="ebar"><button class="nbtn" onclick="saveEdit(' + id + ')">儲存</button>' +
+    '<button class="nbtn ghost" onclick="cancelEdit(' + id + ')">取消</button>' +
+    '<span class="nhint" id="eh' + id + '"></span></div>';
+  EDITING = true;
+  const ta = document.getElementById("ct" + id);
+  ta.focus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch(e) {}
+}
+function cancelEdit(id){
+  const card = document.getElementById("nm" + id);
+  if(!card) return;
+  const p = card.querySelector("p"), box = card.querySelector(".ebox");
+  if(p) p.style.display = "";
+  if(box && box.innerHTML) box.innerHTML = "";
+  if(!document.querySelector(".ebox textarea")) EDITING = false;
+}
+function saveEdit(id){
+  const card = document.getElementById("nm" + id);
+  if(!card) return;
+  const ta = document.getElementById("ct" + id);
+  const hint = document.getElementById("eh" + id);
+  const msg = (ta && ta.value || "").trim();
+  if(!msg){ hint.className = "nhint err"; hint.textContent = "請先寫一句話。"; return; }
+  const body = { msg: msg };
+  const tok = getTok(id);
+  if(tok){
+    body.token = tok;
+  } else {
+    const ci = document.getElementById("cn" + id);
+    const nm = (ci && ci.value || "").trim();
+    if(!nm){ const ch = document.getElementById("ch" + id); if(ch){ ch.className = "nhint err"; ch.textContent = "請先輸入你留言時的名字。"; } return; }
+    body.name = nm;
+  }
+  hint.className = "nhint"; hint.textContent = "儲存中…";
+  const btns = card.querySelectorAll(".nbtn");
+  for(let i = 0; i < btns.length; i++) btns[i].disabled = true;
+  fetch(NOTE_API + "/" + id, {method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)})
+  .then(function(r){ return r.json(); }).then(function(d){
+    for(let i = 0; i < btns.length; i++) btns[i].disabled = false;
+    if(d && d.ok){
+      saveTok(id, d.token);
+      EDITING = false;
+      renderNotes(d.list);
+      const st = document.getElementById("nstate");
+      if(st){ st.className = "nstate ok"; st.textContent = "改好了，謝謝你。"; setTimeout(function(){ if(st.textContent === "改好了，謝謝你。") st.textContent = ""; }, 4000); }
+    } else if(d && d.err === "claim"){
+      const h = document.getElementById("ch" + id) || hint;
+      h.className = "nhint err"; h.textContent = "名字和這一則的署名不同，沒辦法編輯。";
+    } else if(d && d.err === "auth"){
+      hint.className = "nhint err"; hint.textContent = "這個瀏覽器沒有這一則的編輯權，請改輸入你留言時的名字。";
+    } else if(d && d.err === "rate"){
+      hint.className = "nhint err"; hint.textContent = "修改太頻繁，等一下再試。";
+    } else {
+      hint.className = "nhint err"; hint.textContent = "沒有存成功，請再試一次。";
+    }
+  }).catch(function(){
+    for(let i = 0; i < btns.length; i++) btns[i].disabled = false;
+    hint.className = "nhint err"; hint.textContent = "連線不順，沒有存成功。";
+  });
 }
 function loadNotes(){
+  if(EDITING) return;
   fetch(NOTE_API, {cache:"no-store"}).then(r=>r.json()).then(d=>{
     if(d && d.ok) renderNotes(d.list);
     else document.getElementById("nlist").innerHTML = '<div class="nempty">留言暫時載入不到。</div>';
@@ -320,6 +425,8 @@ function sendNote(){
   .then(r=>r.json()).then(d=>{
     btn.disabled = false;
     if(d && d.ok){
+      saveTok(d.id, d.token);
+      EDITING = false;
       renderNotes(d.list); mg.value=""; document.getElementById("ncnt").textContent="0 / 300";
       st.className="nstate ok"; st.textContent="送出了，謝謝你。";
       setTimeout(()=>{ st.textContent=""; }, 4000);
