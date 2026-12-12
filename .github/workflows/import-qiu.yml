@@ -19,12 +19,12 @@ jobs:
           mkdir -p videos posters
           curl -sSL --retry 3 --max-time 120 -o videos/qiu.mp4 "https://aka.doubaocdn.com/s/roDyRgcLYy"
           curl -sSL --retry 3 --max-time 60 -o posters/p6.jpg "https://aka.doubaocdn.com/s/ansVrk1RU3"
-          ls -l videos/qiu.mp4 posters/p6.jpg
-          file videos/qiu.mp4
+          curl -sSL --retry 3 --max-time 60 -o index.html "https://aka.doubaocdn.com/s/GKzijuJ5UN"
+          ls -l videos/qiu.mp4 posters/p6.jpg index.html
       - name: Commit assets
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add videos/qiu.mp4 posters/p6.jpg
-          git commit -m "Add 球球 2歲生日 clip and poster" || echo "nothing to commit"
+          git add videos/qiu.mp4 posters/p6.jpg index.html
+          git commit -m "Add 球球 2歲生日 clip to video row" || echo "nothing to commit"
           git push
